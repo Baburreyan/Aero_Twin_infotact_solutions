@@ -1,7 +1,7 @@
 {
   "status": "provisional",
   "material": {
-    "name": "Prototype alloy",
+    "name": "Illustrative engineering material",
     "thermal_conductivity": 20,
     "density": 8200,
     "specific_heat_capacity": 500
@@ -20,5 +20,10 @@
   },
   "simulation": {
     "duration": 10
+  },
+  "provenance": {
+    "physical_modelling_commit": "91e8eddaae9297fb6d2e5694ad51dbc839c4ccef",
+    "heating_ramp_status": "Provisional 1 s inherited from numerical prototype; team confirmation pending",
+    "material_status": "Illustrative values; actual material and geometry pending team confirmation"
   }
 }

@@ -4,6 +4,7 @@ from .config_loader import validate_config, thermal_diffusivity
 from .discretization import spatial_grid, time_grid
 from .stability import stable_dt
 from .solver_1d import hot_boundary
+from ..physical_modelling.boundary_conditions import initial_temperature, right_temperature
 
 
 def step_2d(old, rx, ry, left, right):
@@ -28,7 +29,7 @@ def solve_2d(config, nx=51, ny=26, requested_dt=0.1):
     rx, ry = a * (t[1] - t[0]) / dx**2, a * (t[1] - t[0]) / dy**2
     c = config['conditions']
     history = np.empty((len(t), ny, nx))
-    history[0] = c['initial_temperature']
+    history[0] = initial_temperature(c)
     for n in range(1, len(t)):
-        history[n] = step_2d(history[n-1], rx, ry, hot_boundary(c, t[n]), c['cold_boundary_temperature'])
+        history[n] = step_2d(history[n-1], rx, ry, hot_boundary(c, t[n]), right_temperature(c))
     return x, y, t, history

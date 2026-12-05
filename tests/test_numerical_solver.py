@@ -1,12 +1,17 @@
+from pathlib import Path
 import numpy as np
 import pytest
-from mathematical_modelling.numerical_solver.config_loader import load_config, validate_config, thermal_diffusivity
+from mathematical_modelling.numerical_solver.config_loader import load_config as read_config, validate_config, thermal_diffusivity
 from mathematical_modelling.numerical_solver.stability import max_stable_dt, stable_dt
 from mathematical_modelling.numerical_solver.discretization import spatial_grid, time_grid
 from mathematical_modelling.numerical_solver.solver_1d import solve_1d
 from mathematical_modelling.numerical_solver.solver_2d import solve_2d
 from mathematical_modelling.numerical_solver.validation import analytical_1d, analytical_2d, error_metrics
 from mathematical_modelling.numerical_solver.export import export_1d, export_2d
+
+
+def load_config():
+    return read_config(Path(__file__).parent / 'fixtures' / 'baseline_material_config.json')
 
 
 def test_config():

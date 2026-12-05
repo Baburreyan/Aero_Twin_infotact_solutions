@@ -1,0 +1,24 @@
+{
+  "status": "provisional",
+  "material": {
+    "name": "Prototype alloy",
+    "thermal_conductivity": 20,
+    "density": 8200,
+    "specific_heat_capacity": 500
+  },
+  "geometry": {
+    "length": 0.1,
+    "width": 0.05
+  },
+  "conditions": {
+    "initial_temperature": 300,
+    "hot_boundary_temperature": 800,
+    "cold_boundary_temperature": 300,
+    "heating_ramp_seconds": 1,
+    "top_boundary": "insulated",
+    "bottom_boundary": "insulated"
+  },
+  "simulation": {
+    "duration": 10
+  }
+}

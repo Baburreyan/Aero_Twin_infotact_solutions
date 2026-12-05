@@ -3,6 +3,7 @@ import numpy as np
 from .config_loader import validate_config, thermal_diffusivity
 from .discretization import spatial_grid, time_grid
 from .stability import stable_dt
+from ..physical_modelling.boundary_conditions import initial_temperature, left_temperature, right_temperature
 
 
 def step_1d(old, r, left, right):
@@ -13,8 +14,7 @@ def step_1d(old, r, left, right):
 
 
 def hot_boundary(c, t):
-    fraction = min(t / c['heating_ramp_seconds'], 1.0)
-    return c['initial_temperature'] + fraction * (c['hot_boundary_temperature'] - c['initial_temperature'])
+    return left_temperature(t, c)
 
 
 def solve_1d(config, nx=51, requested_dt=0.1):
@@ -28,7 +28,7 @@ def solve_1d(config, nx=51, requested_dt=0.1):
     r = a * (t[1] - t[0]) / dx**2
     c = config['conditions']
     history = np.empty((len(t), nx))
-    history[0] = c['initial_temperature']
+    history[0] = initial_temperature(c)
     for n in range(1, len(t)):
-        history[n] = step_1d(history[n-1], r, hot_boundary(c, t[n]), c['cold_boundary_temperature'])
+        history[n] = step_1d(history[n-1], r, hot_boundary(c, t[n]), right_temperature(c))
     return x, t, history
