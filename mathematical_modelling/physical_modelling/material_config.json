@@ -1,0 +1,45 @@
+
+{
+  "module": "physical_modelling",
+  "material": {
+    "name": "Illustrative engineering material",
+    "thermal_conductivity_W_mK": 20.0,
+    "density_kg_m3": 8200.0,
+    "specific_heat_capacity_J_kgK": 500.0,
+    "thermal_diffusivity_m2_s": 4.878048780487805e-6
+  },
+  "geometry": {
+    "type": "rectangular_plate",
+    "length_x_m": 0.10,
+    "length_y_m": 0.05
+  },
+  "simulation": {
+    "initial_temperature_K": 300.0,
+    "duration_s": 10.0,
+    "left_boundary": {
+      "type": "temperature_ramp",
+      "start_temperature_K": 300.0,
+      "end_temperature_K": 800.0,
+      "ramp_duration_s": null
+    },
+    "right_boundary": {
+      "type": "fixed_temperature",
+      "temperature_K": 300.0
+    },
+    "top_boundary": {
+      "type": "insulated",
+      "normal_temperature_gradient_K_m": 0.0
+    },
+    "bottom_boundary": {
+      "type": "insulated",
+      "normal_temperature_gradient_K_m": 0.0
+    }
+  },
+  "units": "SI",
+  "notes": [
+    "Values are illustrative prototype assumptions, not certified turbine material specifications.",
+    "Confirm material selection and heating ramp with the project team.",
+    "Geometry dimensions are provisional until approved by the geometry team.",
+    "The governing solver must use the dimensional heat equation with thermal diffusivity."
+  ]
+}
