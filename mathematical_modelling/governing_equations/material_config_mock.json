@@ -1,0 +1,76 @@
+{
+  "status": "PROVISIONAL_MOCK_PENDING_RITIKA_AND_BABAR_SIGNOFF",
+  "material_name": "Illustrative Prototype Turbine Alloy (Inconel-like)",
+  "material_properties": {
+    "thermal_conductivity_k": {
+      "value": 20.0,
+      "unit": "W/(m*K)"
+    },
+    "density_rho": {
+      "value": 8200.0,
+      "unit": "kg/m^3"
+    },
+    "specific_heat_Cp": {
+      "value": 500.0,
+      "unit": "J/(kg*K)"
+    },
+    "thermal_diffusivity_alpha": {
+      "value": 4.878048780487805e-06,
+      "unit": "m^2/s"
+    }
+  },
+  "domain": {
+    "length_L_x": {
+      "value": 0.1,
+      "unit": "m"
+    },
+    "width_W_y": {
+      "value": 0.05,
+      "unit": "m"
+    },
+    "thickness_H_z_provisional": {
+      "value": 0.01,
+      "unit": "m"
+    },
+    "time_interval": {
+      "t_start": 0.0,
+      "t_end": 10.0,
+      "unit": "s"
+    }
+  },
+  "conditions_provisional": {
+    "initial_temperature_K": 300.0,
+    "left_boundary_ramp": {
+      "type": "Dirichlet",
+      "T_start_K": 300.0,
+      "T_end_K": 800.0,
+      "ramp_duration_s": 2.0,
+      "note": "Provisional linear ramp; confirm exact duration/function with Ritika"
+    },
+    "right_boundary": {
+      "type": "Dirichlet",
+      "T_K": 300.0
+    },
+    "top_bottom_boundaries": {
+      "type": "Neumann",
+      "flux_dT_dn": 0.0,
+      "note": "Insulated"
+    }
+  },
+  "coordinate_convention": {
+    "2D_input_order": [
+      "x",
+      "y",
+      "t"
+    ],
+    "3D_input_order": [
+      "x",
+      "y",
+      "z",
+      "t"
+    ],
+    "output": [
+      "T"
+    ]
+  }
+}
