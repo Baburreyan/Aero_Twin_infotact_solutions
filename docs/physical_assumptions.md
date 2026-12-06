@@ -1,4 +1,4 @@
-﻿# AeroTwin Module 02: Physical Assumptions and Validation
+# AeroTwin Module 02: Physical Assumptions and Validation
 
 ## 1. Purpose
 
@@ -23,30 +23,74 @@ Configuration status: PROVISIONAL.
 The material properties are illustrative prototype values, not verified
 turbine-alloy specifications.
 
+
 ## 3. Material assumptions
 
-The current prototype uses:
+The current prototype uses illustrative material properties. These values are
 
-- Thermal conductivity, k = 20 W/(m K)
-- Density, rho = 8200 kg/m^3
-- Specific heat capacity, Cp = 500 J/(kg K)
+The active prototype values from the shared configuration are:
 
-Thermal diffusivity is calculated as:
+| Property | Value | Unit |
+|---|---:|---|
+| Thermal conductivity | 20 | W/(m K) |
+| Density | 8200 | kg/m^3 |
+| Specific heat capacity | 500 | J/(kg K) |
+
+Thermal diffusivity:
 
 alpha = k / (rho * Cp)
 
+alpha = 20 / (8200 * 500)
+
 alpha = 4.878048780487805e-6 m^2/s
 
-Assumptions:
+not yet confirmed as the actual turbine blade material properties.
 
-- Thermal conductivity is constant.
-- Density is constant.
-- Specific heat capacity is constant.
-- The material is isotropic.
-- The same conductivity is used in all spatial directions.
+### Candidate material for investigation: CMSX-4
 
-Temperature-dependent material properties and anisotropic conductivity
-are outside the current baseline scope.
+CMSX-4 is a single-crystal nickel-based superalloy used in gas-turbine blade
+applications. It is a candidate for further investigation, not a confirmed
+material selection for this project.
+
+Published thermophysical data for CMSX-4 show that its properties vary with
+temperature. One published source reports the following values at 20 degrees C:
+
+| Property | Value | Unit |
+|---|---:|---|
+| Thermal conductivity | 8.65 | W/(m K) |
+| Density | 8700 | kg/m^3 |
+| Specific heat capacity | 397 | J/(kg K) |
+
+### References
+
+1. Dye, D. et al. (2004). "Welding of Single Crystal Superalloy CMSX-4:
+   Experiments and Modeling." *Superalloys 2004*, TMS, pp. 485-491.
+   https://www.tms.org/Superalloys/10.7449/2004/Superalloys_2004_485_491.pdf
+
+2. Quested, T. E. et al. (2009). "Measurement and estimation of
+   thermophysical properties of nickel based superalloys."
+   *Materials Science and Technology*.
+   https://doi.org/10.1179/174328408X361454
+
+3. Abdul Abas, A., Hayashi, S., and Seetharaman, S. (2007).
+   "Thermal Diffusivity Measurements of CMSX-4 Alloy by the Laser-Flash
+   Method." *International Journal of Thermophysics*, 28, 109-122.
+   https://doi.org/10.1007/s10765-007-0163-5
+
+### Current implementation decision
+
+- The shared configuration remains the single source of truth.
+- The existing illustrative material values in `material_config.json`
+  are unchanged.
+- CMSX-4 properties must not be copied into the active configuration until
+  the team confirms the material selection and operating temperature range.
+- The current heat-equation prototype assumes constant, isotropic thermal
+  properties. This is a simplification and does not fully represent the
+  temperature-dependent and potentially direction-dependent properties of
+  a single-crystal superalloy.
+- Actual material selection and property values require team confirmation.
+
+
 
 ## 4. Geometry and coordinate convention
 
@@ -155,7 +199,7 @@ The sampler uses NumPy's random generator with a configurable seed.
 
 Default training seed: 42
 
-Default audit seed: 2026
+Default audit seed: 123
 
 The audit dataset is generated separately from the training dataset.
 Exact coordinate overlap is checked by automated tests.
@@ -204,7 +248,8 @@ The following checks have passed:
 - Outward boundary normals.
 - Zero insulated-gradient targets.
 - Physics-audit integration smoke test.
-- Automated pytest suite: 12 passed.
+- Collocation and constraint tests: 30 passed.
+- Complete integrated pytest suite: 56 passed.
 
 ## 11. Limitations and pending confirmations
 
