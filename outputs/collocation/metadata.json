@@ -1,0 +1,64 @@
+{
+    "project": "AeroTwin",
+    "module": "Module 02 - PINN Architecture and Collocation Points",
+    "configuration_status": "provisional",
+    "coordinate_order": [
+        "x",
+        "y",
+        "t"
+    ],
+    "units": {
+        "x": "m",
+        "y": "m",
+        "t": "s",
+        "temperature": "K"
+    },
+    "training_seed": 42,
+    "audit_seed": 2026,
+    "training_counts": {
+        "interior": 4000,
+        "initial": 500,
+        "left": 500,
+        "right": 500,
+        "top": 500,
+        "bottom": 500
+    },
+    "audit_counts": {
+        "interior": 4000,
+        "initial": 500,
+        "left": 500,
+        "right": 500,
+        "top": 500,
+        "bottom": 500
+    },
+    "training_and_audit_are_separately_sampled": true,
+    "note": "Separate random seeds are used for training and audit sampling. This records separate sampling, not a proof of statistical independence.",
+    "configuration": {
+        "status": "provisional",
+        "material": {
+            "name": "Prototype alloy",
+            "thermal_conductivity": 20,
+            "density": 8200,
+            "specific_heat_capacity": 500
+        },
+        "geometry": {
+            "length": 0.1,
+            "width": 0.05
+        },
+        "conditions": {
+            "initial_temperature": 300,
+            "hot_boundary_temperature": 800,
+            "cold_boundary_temperature": 300,
+            "heating_ramp_seconds": 1,
+            "top_boundary": "insulated",
+            "bottom_boundary": "insulated"
+        },
+        "simulation": {
+            "duration": 10
+        }
+    },
+    "files": {
+        "compressed_arrays": "collocation_datasets.npz",
+        "csv_count": 12
+    }
+}
