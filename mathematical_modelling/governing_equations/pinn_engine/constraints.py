@@ -1,10 +1,29 @@
-﻿"""Physical constraints for AeroTwin 2D heat-transfer PINN."""
+﻿
+"""Physical constraints for AeroTwin 2D heat-transfer PINN.
+
+Uses the shared Module 1 configuration and boundary-condition laws.
+Coordinates are ordered [x, y, t] in metres, metres, and seconds.
+Temperature targets are returned in Kelvin.
+"""
 
 from __future__ import annotations
 
 import numpy as np
 
-from .collocation import load_config
+from ...shared.config import load_config, validate_config
+from ...physical_modelling.boundary_conditions import (
+    initial_temperature as shared_initial_temperature,
+    left_temperature as shared_left_temperature,
+    right_temperature as shared_right_temperature,
+)
+
+
+def _get_config(config: dict | None = None) -> dict:
+    """Load or validate the shared physical configuration."""
+    if config is None:
+        return load_config()
+
+    return validate_config(config)
 
 
 def _validate_points(points: np.ndarray) -> np.ndarray:
@@ -12,7 +31,9 @@ def _validate_points(points: np.ndarray) -> np.ndarray:
     points = np.asarray(points, dtype=float)
 
     if points.ndim != 2 or points.shape[1] != 3:
-        raise ValueError("Points must have shape (N, 3) in [x, y, t] order.")
+        raise ValueError(
+            "Points must have shape (N, 3) in [x, y, t] order."
+        )
 
     if not np.all(np.isfinite(points)):
         raise ValueError("Points must contain only finite values.")
@@ -24,18 +45,20 @@ def initial_temperature_targets(
     points: np.ndarray,
     config: dict | None = None,
 ) -> np.ndarray:
-    """Return initial temperature targets in Kelvin."""
+    """Return shared initial-temperature targets in Kelvin."""
     points = _validate_points(points)
-    config = config or load_config()
-
-    initial_temperature = float(
-        config["conditions"]["initial_temperature"]
-    )
+    config = _get_config(config)
 
     if not np.allclose(points[:, 2], 0.0):
         raise ValueError("Initial-condition points must have t = 0.")
 
-    return np.full((len(points), 1), initial_temperature)
+    temperature = shared_initial_temperature(config["conditions"])
+
+    return np.full(
+        (len(points), 1),
+        temperature,
+        dtype=float,
+    )
 
 
 def boundary_temperature_targets(
@@ -43,44 +66,62 @@ def boundary_temperature_targets(
     edge: str,
     config: dict | None = None,
 ) -> np.ndarray:
-    """Return time-dependent Dirichlet targets for left or right edges."""
+    """Return shared time-dependent Dirichlet targets for left or right."""
     points = _validate_points(points)
-    config = config or load_config()
+    config = _get_config(config)
+
+    if not isinstance(edge, str):
+        raise ValueError("Boundary edge must be a string.")
+
+    edge = edge.lower()
 
     conditions = config["conditions"]
     geometry = config["geometry"]
 
-    edge = edge.lower()
-
     if edge == "left":
         if not np.allclose(points[:, 0], 0.0):
-            raise ValueError("Left boundary points must have x = 0.")
+            raise ValueError(
+                "Left boundary points must have x = 0."
+            )
 
-        initial = float(conditions["initial_temperature"])
-        hot = float(conditions["hot_boundary_temperature"])
-        ramp = float(conditions["heating_ramp_seconds"])
-
-        if ramp <= 0:
-            raise ValueError("Heating ramp duration must be positive.")
-
-        fraction = np.clip(points[:, 2] / ramp, 0.0, 1.0)
-        targets = initial + (hot - initial) * fraction
+        targets = np.asarray(
+            [
+                shared_left_temperature(float(t), conditions)
+                for t in points[:, 2]
+            ],
+            dtype=float,
+        )
 
     elif edge == "right":
-        if not np.allclose(points[:, 0], float(geometry["length"])):
-            raise ValueError("Right boundary points must have x = length.")
+        if not np.allclose(
+            points[:, 0],
+            float(geometry["length"]),
+        ):
+            raise ValueError(
+                "Right boundary points must have x = length."
+            )
 
-        cold = float(conditions["cold_boundary_temperature"])
-        targets = np.full(len(points), cold)
+        temperature = shared_right_temperature(conditions)
+
+        targets = np.full(
+            len(points),
+            temperature,
+            dtype=float,
+        )
 
     else:
-        raise ValueError("Dirichlet edge must be 'left' or 'right'.")
+        raise ValueError(
+            "Dirichlet edge must be 'left' or 'right'."
+        )
 
     return targets.reshape(-1, 1)
 
 
 def boundary_normals(edge: str) -> np.ndarray:
     """Return outward unit normals for the four rectangular edges."""
+    if not isinstance(edge, str):
+        raise ValueError("Boundary edge must be a string.")
+
     normals = {
         "left": (-1.0, 0.0),
         "right": (1.0, 0.0),
@@ -99,14 +140,40 @@ def boundary_normals(edge: str) -> np.ndarray:
 def insulated_gradient_targets(
     points: np.ndarray,
     edge: str,
+    config: dict | None = None,
 ) -> np.ndarray:
-    """Return zero normal-gradient targets for insulated boundaries."""
+    """Return zero normal-gradient targets on insulated top/bottom edges."""
     points = _validate_points(points)
+    config = _get_config(config)
+
+    if not isinstance(edge, str):
+        raise ValueError("Boundary edge must be a string.")
+
+    edge = edge.lower()
 
     if edge not in ("top", "bottom"):
-        raise ValueError("Only top and bottom are insulated in this setup.")
+        raise ValueError(
+            "Only top and bottom are insulated in this setup."
+        )
 
-    return np.zeros((len(points), 1), dtype=float)
+    width = float(config["geometry"]["width"])
+
+    if edge == "top":
+        if not np.allclose(points[:, 1], width):
+            raise ValueError(
+                "Top boundary points must have y = width."
+            )
+
+    else:
+        if not np.allclose(points[:, 1], 0.0):
+            raise ValueError(
+                "Bottom boundary points must have y = 0."
+            )
+
+    return np.zeros(
+        (len(points), 1),
+        dtype=float,
+    )
 
 
 if __name__ == "__main__":
@@ -117,9 +184,17 @@ if __name__ == "__main__":
 
     print("AeroTwin physical constraint smoke test")
 
-    initial = initial_temperature_targets(samples["initial"], config)
-    left = boundary_temperature_targets(samples["left"], "left", config)
-    right = boundary_temperature_targets(samples["right"], "right", config)
+    initial = initial_temperature_targets(
+        samples["initial"], config
+    )
+
+    left = boundary_temperature_targets(
+        samples["left"], "left", config
+    )
+
+    right = boundary_temperature_targets(
+        samples["right"], "right", config
+    )
 
     print("Initial targets:", initial.shape)
     print("Left targets:", left.shape)
@@ -127,7 +202,15 @@ if __name__ == "__main__":
 
     for edge in ("top", "bottom"):
         normals = boundary_normals(edge)
-        gradients = insulated_gradient_targets(samples[edge], edge)
-        print(edge, "normal:", normals, "| gradient targets:", gradients.shape)
 
-    print("Constraint smoke test completed.")
+        gradients = insulated_gradient_targets(
+            samples[edge], edge, config
+        )
+
+        print(
+            edge,
+            "normal:", normals,
+            "| gradient targets:", gradients.shape,
+        )
+
+    print("Constraint smoke test completed successfully.")
