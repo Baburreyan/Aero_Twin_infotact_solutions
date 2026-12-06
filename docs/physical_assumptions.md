@@ -1,0 +1,249 @@
+﻿# AeroTwin Module 02: Physical Assumptions and Validation
+
+## 1. Purpose
+
+This document records the physical assumptions used by the Module 02
+collocation sampler, boundary constraints, and physics audit.
+
+The current implementation is a provisional 2D rectangular-plate
+heat-transfer model. It is a mathematical prototype and must not be
+interpreted as a verified turbine-blade simulation.
+
+## 2. Configuration source
+
+The active configuration is:
+
+`mathematical_modelling/shared/material_config.json`
+
+This JSON file is the single source of truth for the current material,
+geometry, boundary conditions, and simulation duration.
+
+Configuration status: PROVISIONAL.
+
+The material properties are illustrative prototype values, not verified
+turbine-alloy specifications.
+
+## 3. Material assumptions
+
+The current prototype uses:
+
+- Thermal conductivity, k = 20 W/(m K)
+- Density, rho = 8200 kg/m^3
+- Specific heat capacity, Cp = 500 J/(kg K)
+
+Thermal diffusivity is calculated as:
+
+alpha = k / (rho * Cp)
+
+alpha = 4.878048780487805e-6 m^2/s
+
+Assumptions:
+
+- Thermal conductivity is constant.
+- Density is constant.
+- Specific heat capacity is constant.
+- The material is isotropic.
+- The same conductivity is used in all spatial directions.
+
+Temperature-dependent material properties and anisotropic conductivity
+are outside the current baseline scope.
+
+## 4. Geometry and coordinate convention
+
+The current model uses a 2D rectangular domain:
+
+- Length: 0.1 m
+- Width: 0.05 m
+
+Coordinate order:
+
+[x, y, t]
+
+Units:
+
+- x: metres
+- y: metres
+- t: seconds
+- Temperature: Kelvin
+
+The simulation duration is 10 seconds.
+
+The rectangular domain is a simplified prototype geometry. It is not
+the actual geometry of a turbine blade.
+
+## 5. Governing equation
+
+The transient heat equation without internal heat generation is:
+
+dT/dt = alpha * (d2T/dx2 + d2T/dy2)
+
+The physics residual is:
+
+R = dT/dt - alpha * Laplacian(T)
+
+The PINN audit evaluates this residual at independently sampled
+interior space-time points.
+
+## 6. Initial condition
+
+The initial temperature is:
+
+T(x, y, 0) = 300 K
+
+Initial-condition samples are generated separately from interior
+space-time collocation samples.
+
+## 7. Boundary conditions
+
+### Left boundary
+
+At x = 0, the temperature increases linearly from 300 K to 800 K
+over the configured one-second ramp.
+
+For 0 <= t <= 1 second:
+
+T_left(t) = 300 + (800 - 300) * t / 1
+
+For t > 1 second:
+
+T_left(t) = 800 K
+
+The implementation reads the actual ramp duration and temperatures
+from the shared JSON configuration.
+
+### Right boundary
+
+At x = length:
+
+T_right(t) = 300 K
+
+### Top boundary
+
+At y = width, the boundary is insulated:
+
+n . grad(T) = 0
+
+The outward unit normal is:
+
+n = (0, 1)
+
+### Bottom boundary
+
+At y = 0, the boundary is insulated:
+
+n . grad(T) = 0
+
+The outward unit normal is:
+
+n = (0, -1)
+
+Insulated boundaries impose a zero normal temperature gradient.
+They do not prescribe a fixed boundary temperature.
+
+## 8. Collocation sampling
+
+Default training sample counts:
+
+- Interior: 4,000
+- Initial: 500
+- Left: 500
+- Right: 500
+- Top: 500
+- Bottom: 500
+
+The sampler uses NumPy's random generator with a configurable seed.
+
+Default training seed: 42
+
+Default audit seed: 2026
+
+The audit dataset is generated separately from the training dataset.
+Exact coordinate overlap is checked by automated tests.
+
+Early-time sampling is emphasized to provide additional points during
+the heating ramp.
+
+## 9. Physics audit
+
+The audit reports:
+
+- Interior PDE residual.
+- Initial-temperature error.
+- Left-boundary temperature error.
+- Right-boundary temperature error.
+- Top normal-gradient error.
+- Bottom normal-gradient error.
+
+Each error report includes:
+
+- Mean absolute error (MAE)
+- Root mean square error (RMSE)
+- Maximum absolute error
+- Number of evaluated samples
+
+The audit module uses PyTorch autograd to calculate spatial and
+temporal derivatives.
+
+Smoke-test results from an analytical test model only verify that
+the audit pipeline executes. They are not validation results for
+a trained AeroTwin PINN.
+
+## 10. Validation status
+
+The following checks have passed:
+
+- Collocation array shapes.
+- Spatial and temporal bounds.
+- Strictly interior spatial samples.
+- Correct boundary membership.
+- Fixed-seed reproducibility.
+- Zero exact overlap between training and audit samples.
+- Initial-temperature target generation.
+- Left-boundary ramp values.
+- Right-boundary constant temperature.
+- Outward boundary normals.
+- Zero insulated-gradient targets.
+- Physics-audit integration smoke test.
+- Automated pytest suite: 12 passed.
+
+## 11. Limitations and pending confirmations
+
+The following items require team review before treating this model
+as an engineering-validated simulation:
+
+1. Confirm material properties and their authoritative sources.
+2. Confirm the geometry and boundary conditions with the team.
+3. Confirm the one-second heating ramp.
+4. Obtain actual 3D geometry, face labels, and normals before
+   implementing 3D boundary sampling.
+5. Validate a trained PINN against an independent numerical solution.
+6. Confirm that the numerical reference data has not been used
+   to train or tune the model before calling it held-out validation.
+7. Establish acceptable engineering error tolerances.
+
+The existing FTCS reference is a numerical reference dataset, not
+experimental measurement data.
+
+No experimental validation or real turbine-blade validation is
+claimed by this module.
+
+## 12. Implementation files
+
+- `mathematical_modelling/governing_equations/pinn_engine/collocation.py`
+- `mathematical_modelling/governing_equations/pinn_engine/constraints.py`
+- `mathematical_modelling/governing_equations/pinn_engine/physics_audit.py`
+- `tests/test_collocation.py`
+- `mathematical_modelling/shared/material_config.json`
+
+## 13. Ownership and coordination
+
+Module 02 is responsible for collocation sampling, physical constraint
+targets, and independent physics-audit utilities.
+
+Coordinate arrays use [x, y, t] order for the current 2D model.
+
+The sampling and constraint interfaces should be coordinated with
+Pawan before integration into the PINN training pipeline.
+
+Three-dimensional geometry and boundary information must be obtained
+from Shankar rather than inferred from the rectangular prototype.
