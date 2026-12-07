@@ -234,44 +234,46 @@ a trained AeroTwin PINN.
 
 ## 10. Validation status
 
-The following checks have passed:
+The following software and mathematical checks have passed:
 
-- Collocation array shapes.
-- Spatial and temporal bounds.
-- Strictly interior spatial samples.
-- Correct boundary membership.
-- Fixed-seed reproducibility.
-- Zero exact overlap between training and audit samples.
-- Initial-temperature target generation.
-- Left-boundary ramp values.
-- Right-boundary constant temperature.
-- Outward boundary normals.
-- Zero insulated-gradient targets.
+- Collocation array shapes and spatial/temporal bounds.
+- Strictly interior spatial samples and correct boundary membership.
+- Fixed-seed reproducibility and no exact training/audit coordinate overlap.
+- Initial-temperature and prescribed boundary target generation.
+- Outward boundary normals and zero insulated-gradient targets.
 - Physics-audit integration smoke test.
-- Collocation and constraint tests: 30 passed.
-- Complete integrated pytest suite: 56 passed.
+- Collocation and constraint tests: 32 passed.
+- Governing-equation, derivative, and manufactured-solution tests.
+- Numerical solver, stability, analytical convergence, and boundary stencil tests.
+- Complete integrated pytest suite: 59 passed.
+
+PINN training and numerical comparison work has also been performed:
+
+- Two 1,000-epoch PINN training experiments are available.
+- Independent physics audits have been run using a separate audit dataset.
+- Trained PINN predictions have been compared with the configured FTCS reference.
+- Experiment 01 currently performs better than the original checkpoint on the reported global FTCS comparison metrics.
+- Experiment 01 comparison metrics: MAE approximately 4.17 K and RMSE approximately 5.99 K.
+
+These results describe comparison with the configured numerical prototype. They do not establish experimental accuracy or independently validate the FTCS solver.
 
 ## 11. Limitations and pending confirmations
 
-The following items require team review before treating this model
-as an engineering-validated simulation:
+The following items remain open before treating this model as an engineering-validated simulation:
 
 1. Confirm material properties and their authoritative sources.
-2. Confirm the geometry and boundary conditions with the team.
-3. Confirm the one-second heating ramp.
-4. Obtain actual 3D geometry, face labels, and normals before
-   implementing 3D boundary sampling.
-5. Validate a trained PINN against an independent numerical solution.
-6. Confirm that the numerical reference data has not been used
-   to train or tune the model before calling it held-out validation.
-7. Establish acceptable engineering error tolerances.
+2. Confirm geometry and boundary conditions with the team.
+3. Confirm the provisional one-second heating ramp.
+4. Independently verify the FTCS numerical reference implementation.
+5. Investigate remaining PINN boundary-gradient errors and maximum pointwise errors.
+6. Establish acceptable engineering error tolerances.
+7. Obtain actual 3D geometry, face labels, and normals before implementing 3D boundary sampling.
+8. Obtain suitable experimental or trusted reference measurements for physical validation.
+9. Confirm that any reference data used for final evaluation has not been used for training or tuning.
 
-The existing FTCS reference is a numerical reference dataset, not
-experimental measurement data.
+The existing FTCS reference is a numerical reference dataset, not experimental measurement data.
 
-No experimental validation or real turbine-blade validation is
-claimed by this module.
-
+No experimental validation or real turbine-blade validation is claimed by this module.
 ## 12. Implementation files
 
 - `mathematical_modelling/governing_equations/pinn_engine/collocation.py`

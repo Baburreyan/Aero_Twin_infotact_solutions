@@ -1,8 +1,8 @@
-# AeroTwin — Mathematical Modelling
+# AeroTwin - Physics-Informed Thermal Modelling
 
-A team project for physics-informed thermal modelling of turbine blades. Module 1 establishes a simplified heat-conduction model, numerical reference solver and a basic neural-network scaffold before full PINN training.
+AeroTwin is a team project focused on developing a thermal modelling workflow for turbine-blade applications. The current implementation provides a simplified 2D transient heat-conduction prototype using numerical methods and Physics-Informed Neural Networks (PINNs).
 
-## Team and ownership
+## Team and Ownership
 
 | Member | Folder under `mathematical_modelling/` | Branch |
 | --- | --- | --- |
@@ -11,12 +11,63 @@ A team project for physics-informed thermal modelling of turbine blades. Module 
 | Shankar | `geometry_visualization/` | `module1/geometry-visualization` |
 | Babar | `numerical_solver/` | `module1/numerical-solver` |
 
-Shared physical configuration is maintained in `mathematical_modelling/shared/`. See `docs/` for integration and data contracts.
+Shared physical configuration is maintained in `mathematical_modelling/shared/`. Refer to `docs/` for architecture, physical assumptions and data contracts.
 
-## Workflow
+## Implemented Workflow
 
-Clone the repository, switch to your assigned branch, work in your assigned folder, commit and push changes, then open a pull request into `main`. Coordinate shared configuration changes with the team. Do not commit virtual environments, secrets or large generated datasets.
+- Transient heat-conduction governing equations.
+- Shared material and boundary-condition configuration.
+- 1D and 2D FTCS numerical reference solvers.
+- PINN model architecture and training workflow.
+- Collocation point generation and physical constraint targets.
+- Independent physics-audit utilities.
+- Analytical solution and numerical convergence tests.
+- Automated software and mathematical tests.
+- PINN-to-FTCS numerical comparison experiments.
 
-## Current scope
+## Current Prototype Scope
 
-Start with 1D rod and 2D rectangular plate heat conduction. Material values are provisional until Ritika confirms them. Full PINN training, irregular 3D blade simulation, backend deployment and GPU optimization are later milestones. This repository is a starting scaffold, not a validated turbine simulator.
+The current prototype uses a simplified 2D rectangular domain:
+
+- Length: 0.1 m
+- Width: 0.05 m
+- Simulation duration: 10 seconds
+- Temperature unit: Kelvin
+
+The active material properties, geometry and one-second heating ramp remain provisional and require team confirmation.
+
+## Testing
+
+Run the complete test suite from the project root:
+
+```powershell
+python -m pytest tests -q
+```
+
+Latest recorded result: **59 tests passed**.
+
+Passing tests verifies the tested software behaviour and mathematical implementations. It does not establish experimental accuracy or engineering qualification.
+
+## Documentation
+
+- `MODULE02_README.md` - Module 02 implementation and handover.
+- `docs/architecture.md` - Project architecture.
+- `docs/data_contract.md` - Shared data and integration contract.
+- `docs/physical_assumptions.md` - Physical assumptions, validation status and limitations.
+
+## Pending Engineering Work
+
+- Confirm material properties and authoritative sources.
+- Confirm actual geometry and boundary conditions.
+- Confirm the provisional heating ramp.
+- Independently verify the FTCS numerical reference.
+- Investigate remaining PINN boundary-gradient and maximum pointwise errors.
+- Establish engineering error tolerances.
+- Obtain actual 3D geometry and boundary-face information.
+- Obtain trusted reference or experimental measurements.
+
+## Limitations
+
+The current implementation is a simplified thermal modelling prototype, not a validated 3D turbine-blade simulator.
+
+The FTCS reference is numerical data, not experimental measurement data. No experimental validation or real turbine-blade engineering qualification is claimed.

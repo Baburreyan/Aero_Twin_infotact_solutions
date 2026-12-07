@@ -74,3 +74,27 @@ def test_export(tmp_path):
     export_2d(tmp_path/'b.csv', x2, y, t2, H2)
     assert len((tmp_path/'a.csv').read_text().splitlines()) == H.size+1
     assert len((tmp_path/'b.csv').read_text().splitlines()) == H2.size+1
+
+
+def test_2d_reflected_insulated_boundary_stencil():
+    from mathematical_modelling.numerical_solver.solver_2d import step_2d
+
+    old = np.array([
+        [10., 20., 30., 40., 50.],
+        [20., 30., 40., 50., 60.],
+        [30., 40., 50., 60., 70.],
+        [40., 50., 60., 70., 80.],
+    ])
+
+    result = step_2d(old, rx=0.0, ry=0.1, left=-1.0, right=-2.0)
+
+    # Bottom and top reflected-edge calculations
+    assert np.allclose(result[0, 1:-1], [22., 32., 42.])
+    assert np.allclose(result[-1, 1:-1], [48., 58., 68.])
+
+    # Interior rows remain unchanged
+    assert np.allclose(result[1:-1, 1:-1], old[1:-1, 1:-1])
+
+    # Left and right prescribed boundaries
+    assert np.all(result[:, 0] == -1.0)
+    assert np.all(result[:, -1] == -2.0)

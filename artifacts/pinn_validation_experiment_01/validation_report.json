@@ -1,0 +1,118 @@
+{
+  "project": "AeroTwin",
+  "validation_type": "Independent PINN physics and numerical validation",
+  "checkpoint": "artifacts\\pinn_experiment_01\\temperature_pinn.pt",
+  "training_epochs": 1000,
+  "starting_checkpoint": "artifacts/pinn_training/temperature_pinn.pt",
+  "starting_checkpoint_epochs": 1000,
+  "thermal_diffusivity_m2_per_s": 4.878048780487805e-06,
+  "audit_dataset": {
+    "seed": 123,
+    "independent_from_training": true,
+    "sample_counts": {
+      "interior": 4000,
+      "initial": 500,
+      "left": 500,
+      "right": 500,
+      "top": 500,
+      "bottom": 500
+    }
+  },
+  "physics_audit": {
+    "thermal_diffusivity_m2_per_s": 4.878048780487805e-06,
+    "coordinate_order": [
+      "x_m",
+      "y_m",
+      "t_s"
+    ],
+    "temperature_unit": "K",
+    "errors": {
+      "pde_residual_K_per_s": {
+        "mae": 0.9421849385523238,
+        "rmse": 2.28972318312614,
+        "max_absolute_error": 70.33883666992188,
+        "sample_count": 4000
+      },
+      "initial_temperature_K": {
+        "mae": 4.737134216308593,
+        "rmse": 10.193159910045875,
+        "max_absolute_error": 65.93048095703125,
+        "sample_count": 500
+      },
+      "left_temperature_K": {
+        "mae": 19.741920654296877,
+        "rmse": 27.08147285279459,
+        "max_absolute_error": 80.54736328125,
+        "sample_count": 500
+      },
+      "right_temperature_K": {
+        "mae": 0.4776746826171875,
+        "rmse": 0.6962274959893588,
+        "max_absolute_error": 2.01458740234375,
+        "sample_count": 500
+      },
+      "top_normal_gradient_K_per_m": {
+        "mae": 47.438066177368164,
+        "rmse": 84.78877661239424,
+        "max_absolute_error": 638.50830078125,
+        "sample_count": 500
+      },
+      "bottom_normal_gradient_K_per_m": {
+        "mae": 39.06063263702393,
+        "rmse": 66.33650023789883,
+        "max_absolute_error": 701.91650390625,
+        "sample_count": 500
+      }
+    },
+    "derivatives": {
+      "mean_dT_dt": 4.456014633178711,
+      "mean_laplacian": 935914.3125
+    }
+  },
+  "numerical_solver_comparison": {
+    "grid": {
+      "nx": 51,
+      "ny": 26,
+      "number_of_time_steps": 101,
+      "total_comparison_points": 133926,
+      "x_range_m": [
+        0.0,
+        0.1
+      ],
+      "y_range_m": [
+        0.0,
+        0.05
+      ],
+      "time_range_s": [
+        0.0,
+        10.0
+      ]
+    },
+    "metrics": {
+      "mae_K": 4.172248308328965,
+      "rmse_K": 5.985991136967469,
+      "maximum_absolute_error_K": 88.8680419921875,
+      "numerical_temperature_range_K": 500.0,
+      "normalized_mae": 0.00834449661665793,
+      "normalized_rmse": 0.011971982273934938,
+      "normalized_mae_percent": 0.8344496616657929,
+      "normalized_rmse_percent": 1.1971982273934938
+    },
+    "worst_error_location": {
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "time_s": 1.0,
+      "pinn_temperature_K": 711.1319580078125,
+      "numerical_temperature_K": 800.0,
+      "signed_error_K": -88.8680419921875,
+      "absolute_error_K": 88.8680419921875
+    },
+    "prediction_summary": {
+      "pinn_minimum_K": 258.43560791015625,
+      "pinn_maximum_K": 840.3214111328125,
+      "numerical_minimum_K": 300.0,
+      "numerical_maximum_K": 800.0
+    }
+  },
+  "interpretation": "Metrics describe the current prototype model and its comparison with the configured FTCS numerical reference. They do not establish experimental accuracy or validate unconfirmed material and geometry assumptions."
+}

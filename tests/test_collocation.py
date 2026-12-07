@@ -102,6 +102,40 @@ def test_reproducibility(config):
         assert np.array_equal(first[name], second[name])
 
 
+
+def test_heated_corner_focused_sampling(config):
+    focused = sample_collocation(
+        config,
+        seed=42,
+        focus_heated_corner=True,
+    )
+
+    uniform = sample_collocation(
+        config,
+        seed=123,
+        focus_heated_corner=False,
+    )
+
+    assert np.sum(focused["left"][:, 1] == 0.0) == 50
+    assert np.sum(uniform["left"][:, 1] == 0.0) == 0
+
+
+def test_heated_corner_sampling_reproducibility(config):
+    first = sample_collocation(
+        config,
+        seed=42,
+        focus_heated_corner=True,
+    )
+
+    second = sample_collocation(
+        config,
+        seed=42,
+        focus_heated_corner=True,
+    )
+
+    for name in first:
+        assert np.array_equal(first[name], second[name])
+
 def test_training_and_audit_are_distinct(datasets):
     training, audit = datasets
 

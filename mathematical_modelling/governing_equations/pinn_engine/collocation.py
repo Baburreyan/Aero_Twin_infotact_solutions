@@ -17,89 +17,116 @@ def _validate_count(value, name):
         raise ValueError(f"{name} must be a positive integer.")
 
 
-def _time_samples(rng, count, duration, ramp):
-    """Sample times across the heating ramp and remaining simulation."""
-    ramp_end = min(ramp, duration)
+def _time_samples(rng, count, duration, ramp_duration):
+    """Generate time samples with additional coverage during heating."""
+    early_count = count // 2
+    remaining_count = count - early_count
 
-    ramp_count = count // 2
-    remaining_count = count - ramp_count
-
-    if ramp_end >= duration:
-        return rng.uniform(0.0, duration, count)
-
-    ramp_times = rng.uniform(0.0, ramp_end, ramp_count)
-    remaining_times = rng.uniform(
-        ramp_end, duration, remaining_count
+    early = rng.uniform(
+        0.0,
+        min(ramp_duration, duration),
+        size=early_count,
     )
 
-    times = np.concatenate((ramp_times, remaining_times))
-    rng.shuffle(times)
+    later = rng.uniform(
+        0.0,
+        duration,
+        size=remaining_count,
+    )
 
-    return times
+    samples = np.concatenate([early, later])
+    rng.shuffle(samples)
+
+    return samples
 
 
 def _heated_boundary_x_samples(rng, count, length):
-    """Bias interior samples toward the heated left boundary."""
-    near_count = int(0.6 * count)
-    uniform_count = count - near_count
+    """Concentrate left-boundary-related samples near x = 0."""
+    biased_count = int(0.6 * count)
+    uniform_count = count - biased_count
 
-    near_samples = (
-        rng.beta(2.0, 5.0, near_count) * length
+    biased = rng.beta(
+        2.0,
+        5.0,
+        size=biased_count,
+    ) * length
+
+    uniform = rng.uniform(
+        0.0,
+        length,
+        size=uniform_count,
     )
 
-    uniform_samples = rng.uniform(
-        0.0, length, uniform_count
-    )
-
-    samples = np.concatenate(
-        (near_samples, uniform_samples)
-    )
-
+    samples = np.concatenate([biased, uniform])
     rng.shuffle(samples)
 
-    # Keep all interior points strictly inside the domain.
-    epsilon = np.finfo(float).eps * length * 10
+    return np.clip(samples, 0.0, length)
 
-    return np.clip(
-        samples,
-        epsilon,
-        length - epsilon,
+
+def _heated_left_y_samples(rng, count, width):
+    """Concentrate left-boundary training points near the bottom corner."""
+    corner_count = int(0.10 * count)
+    biased_count = int(0.35 * count)
+    uniform_count = count - corner_count - biased_count
+
+    corner = np.zeros(corner_count)
+
+    biased = (
+        rng.beta(2.0, 5.0, size=biased_count) * width
     )
+
+    uniform = rng.uniform(
+        0.0,
+        width,
+        size=uniform_count,
+    )
+
+    samples = np.concatenate([corner, biased, uniform])
+    rng.shuffle(samples)
+
+    return np.clip(samples, 0.0, width)
 
 
 def _validate_coordinates(
-    coordinates, length, width, duration, name
+    coordinates,
+    length,
+    width,
+    duration,
+    name,
 ):
-    """Validate shape, finite values, and physical domain bounds."""
+    """Validate coordinate shape, finiteness, and domain membership."""
+    if not isinstance(coordinates, np.ndarray):
+        raise ValueError(f"{name} must be a NumPy array.")
+
     if coordinates.ndim != 2 or coordinates.shape[1] != 3:
         raise ValueError(
-            f"{name} coordinates must have shape (N, 3)."
+            f"{name} must have shape (n, 3)."
         )
 
     if not np.all(np.isfinite(coordinates)):
         raise ValueError(
-            f"{name} coordinates must contain finite values."
+            f"{name} contains non-finite coordinates."
         )
 
     if np.any(coordinates[:, 0] < 0.0) or np.any(
         coordinates[:, 0] > length
     ):
         raise ValueError(
-            f"{name} x-coordinates are outside the domain."
+            f"{name} contains x coordinates outside the domain."
         )
 
     if np.any(coordinates[:, 1] < 0.0) or np.any(
         coordinates[:, 1] > width
     ):
         raise ValueError(
-            f"{name} y-coordinates are outside the domain."
+            f"{name} contains y coordinates outside the domain."
         )
 
     if np.any(coordinates[:, 2] < 0.0) or np.any(
         coordinates[:, 2] > duration
     ):
         raise ValueError(
-            f"{name} time coordinates are outside the simulation."
+            f"{name} contains time coordinates outside the domain."
         )
 
 
@@ -109,83 +136,145 @@ def sample_collocation(
     n_initial=500,
     n_per_boundary=500,
     seed=42,
+    focus_heated_corner=False,
 ):
-    """Generate 2D space-time collocation points.
+    """Generate reproducible PINN collocation points."""
+    _validate_count(n_interior, "n_interior")
+    _validate_count(n_initial, "n_initial")
+    _validate_count(n_per_boundary, "n_per_boundary")
 
-    Coordinates are ordered [x, y, t] in metres and seconds.
+    if config is None:
+        config = load_config()
 
-    Returns:
-        Dictionary containing interior, initial, left, right,
-        top, and bottom coordinate arrays.
-    """
-    for value, name in (
-        (n_interior, "n_interior"),
-        (n_initial, "n_initial"),
-        (n_per_boundary, "n_per_boundary"),
+    validate_config(config)
+
+    geometry = config["geometry"]
+    conditions = config["conditions"]
+    simulation = config["simulation"]
+
+    length = float(geometry["length"])
+    width = float(geometry["width"])
+    duration = float(simulation["duration"])
+    ramp_duration = float(conditions["heating_ramp_seconds"])
+
+    if not all(
+        math.isfinite(value) and value > 0.0
+        for value in (length, width, duration, ramp_duration)
     ):
-        _validate_count(value, name)
-
-    if isinstance(seed, bool) or not isinstance(seed, int):
-        raise ValueError("Seed must be an integer.")
-
-    config = load_config() if config is None else validate_config(config)
-
-    length = float(config["geometry"]["length"])
-    width = float(config["geometry"]["width"])
-    duration = float(config["simulation"]["duration"])
-    ramp = float(config["conditions"]["heating_ramp_seconds"])
+        raise ValueError(
+            "Geometry and simulation dimensions must be positive and finite."
+        )
 
     rng = np.random.default_rng(seed)
 
-    # Interior points, biased toward the heated left boundary.
-    interior = np.column_stack((
-        _heated_boundary_x_samples(
-            rng, n_interior, length
-        ),
-        rng.uniform(0.0, width, n_interior),
-        _time_samples(
-            rng, n_interior, duration, ramp
-        ),
-    ))
+    # Interior points.
+    interior_x = rng.beta(
+        2.0,
+        5.0,
+        size=n_interior,
+    ) * length
 
-    # Initial condition points at t = 0.
-    initial = np.column_stack((
-        rng.uniform(0.0, length, n_initial),
-        rng.uniform(0.0, width, n_initial),
-        np.zeros(n_initial),
-    ))
-
-    boundary_times = _time_samples(
-        rng, n_per_boundary, duration, ramp
+    interior_y = rng.uniform(
+        0.0,
+        width,
+        size=n_interior,
     )
 
-    # Heated left boundary: x = 0.
-    left = np.column_stack((
-        np.zeros(n_per_boundary),
-        rng.uniform(0.0, width, n_per_boundary),
-        boundary_times,
-    ))
+    interior_t = _time_samples(
+        rng,
+        n_interior,
+        duration,
+        ramp_duration,
+    )
 
-    # Cold right boundary: x = length.
-    right = np.column_stack((
-        np.full(n_per_boundary, length),
-        rng.uniform(0.0, width, n_per_boundary),
-        boundary_times,
-    ))
+    interior = np.column_stack(
+        [interior_x, interior_y, interior_t]
+    )
 
-    # Insulated top boundary: y = width.
-    top = np.column_stack((
-        rng.uniform(0.0, length, n_per_boundary),
-        np.full(n_per_boundary, width),
-        boundary_times,
-    ))
+    # Initial condition points.
+    initial_x = rng.uniform(
+        0.0,
+        length,
+        size=n_initial,
+    )
 
-    # Insulated bottom boundary: y = 0.
-    bottom = np.column_stack((
-        rng.uniform(0.0, length, n_per_boundary),
-        np.zeros(n_per_boundary),
-        boundary_times,
-    ))
+    initial_y = rng.uniform(
+        0.0,
+        width,
+        size=n_initial,
+    )
+
+    initial_t = np.zeros(n_initial)
+
+    initial = np.column_stack(
+        [initial_x, initial_y, initial_t]
+    )
+
+    # Shared boundary time samples.
+    boundary_times = _time_samples(
+        rng,
+        n_per_boundary,
+        duration,
+        ramp_duration,
+    )
+
+    # Left boundary: heated boundary.
+    left_x = np.zeros(n_per_boundary)
+
+    if focus_heated_corner:
+        left_y = _heated_left_y_samples(
+            rng,
+            n_per_boundary,
+            width,
+        )
+    else:
+        left_y = rng.uniform(
+            0.0,
+            width,
+            size=n_per_boundary,
+        )
+
+    left = np.column_stack(
+        [left_x, left_y, boundary_times]
+    )
+
+    # Right boundary.
+    right_x = np.full(n_per_boundary, length)
+    right_y = rng.uniform(
+        0.0,
+        width,
+        size=n_per_boundary,
+    )
+
+    right = np.column_stack(
+        [right_x, right_y, boundary_times]
+    )
+
+    # Top boundary.
+    top_x = rng.uniform(
+        0.0,
+        length,
+        size=n_per_boundary,
+    )
+
+    top_y = np.full(n_per_boundary, width)
+
+    top = np.column_stack(
+        [top_x, top_y, boundary_times]
+    )
+
+    # Bottom boundary.
+    bottom_x = rng.uniform(
+        0.0,
+        length,
+        size=n_per_boundary,
+    )
+
+    bottom_y = np.zeros(n_per_boundary)
+
+    bottom = np.column_stack(
+        [bottom_x, bottom_y, boundary_times]
+    )
 
     points = {
         "interior": interior,
@@ -199,7 +288,11 @@ def sample_collocation(
     # Validate every generated coordinate set.
     for name, coordinates in points.items():
         _validate_coordinates(
-            coordinates, length, width, duration, name
+            coordinates,
+            length,
+            width,
+            duration,
+            name,
         )
 
     # Interior points must be strictly inside the plate.
@@ -236,14 +329,19 @@ def sample_collocation(
 
 def sample_training_and_audit(config=None):
     """Generate independent, reproducible training and audit datasets."""
+
+    # Training receives additional samples near the heated bottom-left corner.
     training = sample_collocation(
         config=config,
         seed=42,
+        focus_heated_corner=True,
     )
 
+    # Audit retains uniform left-boundary sampling.
     audit = sample_collocation(
         config=config,
         seed=123,
+        focus_heated_corner=False,
     )
 
     return training, audit
@@ -261,5 +359,11 @@ if __name__ == "__main__":
     print("\nIndependent audit dataset:")
     for name, coordinates in audit_points.items():
         print(f"{name:>8}: {coordinates.shape}")
+
+    print("\nHeated corner-focused training samples:")
+    print(
+        "Exact corner samples:",
+        np.sum(training_points["left"][:, 1] == 0.0),
+    )
 
     print("\nCollocation generation completed successfully.")
